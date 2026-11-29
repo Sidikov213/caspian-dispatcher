@@ -312,6 +312,8 @@ export function renderDashboard(app) {
 
   const end = h('section.dsec.cta-end', watch(), h('button.btn', { type: 'button', onclick: () => app.reset() }, icon(ICONS.back), T('dash.back')));
 
-  const node = h('div', bar, h('main.wrap', banner, kpis, people, timeline, rhythm, pace, words, emoji, media, records, awards, table, end), h('footer.foot.wrap', h('p', T('footer.disclaimer')), h('p', T('footer.privacy'))));
+  // On a phone the bar scrolls away, so the main action stays within reach at the bottom.
+  const fab = h('div.fab', watch());
+  const node = h('div', bar, h('main.wrap', banner, kpis, people, timeline, rhythm, pace, words, emoji, media, records, awards, table, end), h('footer.foot.wrap.dash-foot', h('p', T('footer.disclaimer')), h('p', T('footer.privacy'))), fab);
   return { node, dispose: () => disposers.forEach((fn) => fn()) };
 }

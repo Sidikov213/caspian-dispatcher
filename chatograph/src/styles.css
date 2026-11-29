@@ -388,6 +388,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .table-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
 .cta-end { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.fab { display: none; }
 
 .tip { position: fixed; z-index: 40; pointer-events: none; max-width: 260px; padding: 8px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); }
 .tip b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -447,8 +448,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .panel { padding: 14px; }
   .drop { padding: 16px; }
   .drop-actions .btn { flex: 1 1 100%; }
+  .bar { position: static; }
   .bar-actions { width: 100%; }
-  .bar-actions .btn-hot { flex: 1 1 auto; }
+  .bar-actions .btn-hot, .cta-end .btn-hot { display: none; }
+  .fab { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; pointer-events: none; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: linear-gradient(to top, var(--bg) 62%, transparent); }
+  .fab .btn { width: 100%; pointer-events: auto; box-shadow: 0 6px 20px rgba(20, 20, 43, 0.25); }
+  .dash-foot { padding-bottom: 104px; }
   .cols { padding-left: 46px; }
   .gridline { left: 46px; }
   .gridline span { left: -46px; width: 42px; font-size: 10.5px; }

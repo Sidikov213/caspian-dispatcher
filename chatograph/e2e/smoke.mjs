@@ -184,6 +184,9 @@ console.log('standalone (file://, offline)');
       const { name, data } = await download(page, () => page.getByRole('button', { name: 'Записать видео' }).click());
       assert.match(name, /^chatograph-2026\.(mp4|webm)$/);
       assert.ok(data.length > 200000, 'video is only ' + data.length + ' bytes');
+      const head = data.subarray(0, 64).toString('latin1');
+      // An MP4 starts with an "ftyp" box, a WebM with the EBML magic number.
+      assert.ok(name.endsWith('.mp4') ? head.slice(4, 8) === 'ftyp' : data.readUInt32BE(0) === 0x1a45dfa3, 'not a video container: ' + JSON.stringify(head.slice(0, 16)));
       console.log(`        ${name}, ${(data.length / 1e6).toFixed(1)} MB`);
     });
   }
@@ -224,7 +227,7 @@ console.log('uploads (http://, 390 px wide)');
   });
 
   await step('story fits a phone screen', async () => {
-    await page.locator('.bar .btn-hot').click();
+    await page.locator('.fab .btn-hot').click();
     await page.waitForSelector('.player canvas');
     const box = await page.locator('.player-frame').boundingBox();
     assert.ok(box.width <= 390 && box.height <= 844 && Math.abs(box.height / box.width - 16 / 9) < 0.02, JSON.stringify(box));
@@ -342,7 +345,7 @@ console.log('uploads (http://, 390 px wide)');
   await step('language switch', async () => {
     await page.locator('.bar-actions .btn-ghost').click();
     await page.waitForFunction(() => document.documentElement.lang === 'en');
-    assert.match(await page.locator('.bar .btn-hot').innerText(), /Watch the recap/);
+    assert.match(await page.locator('.fab .btn-hot').innerText(), /Watch the recap/);
     assert.match(await page.locator('.kpi-hero em').innerText(), /messages/);
   });
 

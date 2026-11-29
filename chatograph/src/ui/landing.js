@@ -1,0 +1,199 @@
+// The first screen: what this is, where to drop the file, and a live example.
+
+import { h, fill, icon, ICONS, logoSvg } from './dom.js';
+import { renderSlide, FINAL } from '../story/slides.js';
+import { STANDALONE, REPO, reducedMotion } from './platform.js';
+
+/** Logo, language switch and (when configured) a link to the source. */
+export function topBar(app, onHome) {
+  const L = app.L;
+  return h(
+    'header.top.wrap',
+    h('button.logo', { type: 'button', onclick: onHome || (() => window.scrollTo({ top: 0 })) }, logoSvg(), L.dict.brand),
+    h(
+      'div.top-actions',
+      REPO ? h('a.btn.btn-ghost.btn-sm', { href: REPO, target: '_blank', rel: 'noopener' }, L.t('common.source')) : null,
+      h('button.btn.btn-ghost.btn-sm', { type: 'button', onclick: () => app.setLang(app.lang === 'ru' ? 'en' : 'ru'), 'aria-label': L.t('common.lang'), title: L.t('common.lang') }, L.t('common.langCode'))
+    )
+  );
+}
+
+const STRIPES = ['#2b2be8', '#ff5a36', '#12c29b', '#ffd43a'];
+
+export function renderLanding(app) {
+  const L = app.L;
+  const T = L.t;
+  const disposers = [];
+
+  // ---- drop zone ---------------------------------------------------------------
+  const input = h('input.sr-only', { type: 'file', id: 'chat-file', multiple: true });
+  input.addEventListener('change', () => {
+    if (input.files && input.files.length) app.loadFiles([...input.files]);
+    input.value = '';
+  });
+  const dropTitle = h('div.drop-title', T('landing.dropTitle'));
+  const drop = h(
+    'div.drop',
+    dropTitle,
+    h('div.drop-actions', input, h('label.btn.btn-hot', { for: 'chat-file' }, icon(ICONS.upload), T('landing.dropButton')), h('button.btn', { type: 'button', onclick: () => app.openDemo() }, T('landing.dropDemo'))),
+    h('div.drop-formats', T('landing.dropFormats')),
+    h('button.link-btn.drop-how', { type: 'button', onclick: () => howSection.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }) }, T('landing.howLink'))
+  );
+
+  let depth = 0;
+  const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  const over = (on) => {
+    drop.classList.toggle('is-over', on);
+    dropTitle.textContent = T(on ? 'landing.dropActive' : 'landing.dropTitle');
+  };
+  const onEnter = (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth++;
+    over(true);
+  };
+  const onOver = (e) => hasFiles(e) && e.preventDefault();
+  const onLeave = (e) => {
+    if (!hasFiles(e)) return;
+    depth = Math.max(0, depth - 1);
+    if (!depth) over(false);
+  };
+  const onDrop = (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    over(false);
+    const files = [...e.dataTransfer.files];
+    if (files.length) app.loadFiles(files);
+  };
+  for (const [type, fn] of [['dragenter', onEnter], ['dragover', onOver], ['dragleave', onLeave], ['drop', onDrop]]) {
+    window.addEventListener(type, fn);
+    disposers.push(() => window.removeEventListener(type, fn));
+  }
+
+  const errors = app.errors && app.errors.length
+    ? h(
+        'div.alert',
+        { role: 'alert' },
+        h('strong', T('errors.title')),
+        h('ul', app.errors.map((e) => {
+          const key = 'errors.' + e.code;
+          const msg = T(key) === key ? T('errors.unknown') : T(key);
+          return h('li', e.name ? h('b', e.name + ': ') : null, msg);
+        }))
+      )
+    : null;
+
+  // ---- live preview --------------------------------------------------------------
+  const canvas = h('canvas', { 'aria-hidden': 'true' });
+  const caption = h('p.caption');
+  const phone = h('button.phone', { type: 'button', 'aria-label': T('landing.previewOpen'), title: T('landing.previewOpen'), onclick: () => app.openDemoStory() }, canvas);
+  let slides = [];
+  let idx = 0;
+  let t = 0;
+  let last = 0;
+  let raf = 0;
+  let visible = true;
+  const still = reducedMotion();
+  const PER = 3.4;
+
+  const size = () => {
+    const w = phone.clientWidth || 300;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.round(w * dpr);
+    const ch = Math.round((cw * 16) / 9);
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+  };
+  const tick = (now) => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (visible && slides.length) {
+      t += dt;
+      if (t > PER) {
+        t = 0;
+        idx = (idx + 1) % slides.length;
+      }
+      renderSlide(canvas, slides[idx], t);
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const setDemo = (demo) => {
+    if (!demo) return;
+    slides = demo.slides;
+    caption.textContent = T('landing.previewCaption', { title: demo.title });
+    size();
+    cancelAnimationFrame(raf);
+    // Paint something at once: the loop only runs while the preview is on screen.
+    renderSlide(canvas, slides[0], FINAL);
+    if (!still) {
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+  };
+  if (typeof IntersectionObserver === 'function') {
+    const io = new IntersectionObserver((entries) => (visible = entries[0].isIntersecting));
+    io.observe(phone);
+    disposers.push(() => io.disconnect());
+  }
+  const onResize = () => {
+    size();
+    if (still && slides.length) renderSlide(canvas, slides[0], FINAL);
+  };
+  window.addEventListener('resize', onResize);
+  disposers.push(() => window.removeEventListener('resize', onResize), () => cancelAnimationFrame(raf));
+
+  // ---- sections ------------------------------------------------------------------
+  const hero = h(
+    'section.hero.wrap',
+    h(
+      'div.hero-copy',
+      h('p.eyebrow', T('landing.eyebrow')),
+      h('h1', T('landing.h1')),
+      h('p.lead', T('landing.lead')),
+      errors,
+      drop
+    ),
+    h('div.hero-preview', phone, caption),
+    h('ul.trust', L.dict.landing.trust.map((x) => h('li', h('strong', icon(ICONS.check), x.t), x.d)))
+  );
+
+  const inside = h(
+    'section.section.wrap',
+    h('div.section-head', h('h2', T('landing.insideTitle'))),
+    h('ul.inside', L.dict.landing.inside.map((x, i) => h('li', h('i', { style: { background: STRIPES[i % STRIPES.length] } }), h('h3', x.t), h('p', x.d))))
+  );
+
+  const tabsDef = [['telegram', 'Telegram'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']];
+  let tab = 'telegram';
+  const stepsBox = h('div', { role: 'tabpanel', id: 'how-panel' });
+  const tabButtons = tabsDef.map(([key, name]) =>
+    h('button.tab', { type: 'button', role: 'tab', id: 'how-tab-' + key, 'aria-controls': 'how-panel', onclick: () => showTab(key) }, name)
+  );
+  function showTab(key) {
+    tab = key;
+    tabButtons.forEach((b, i) => b.setAttribute('aria-selected', String(tabsDef[i][0] === tab)));
+    stepsBox.setAttribute('aria-labelledby', 'how-tab-' + key);
+    fill(stepsBox, h('ol.steps', L.dict.how[key].map((s) => h('li', h('span', s)))), key === 'telegram' ? h('p.note', T('how.telegramNote')) : null);
+  }
+  showTab(tab);
+  const howSection = h('section.section.wrap', { id: 'how' }, h('div.section-head', h('h2', T('how.title'))), h('div.tabs', { role: 'tablist' }, tabButtons), stepsBox);
+
+  const faqItems = L.dict.faq.items.map((x, i) => h('details', i === 0 ? { open: true } : null, h('summary', x.q), h('p', x.a + (i === 0 && STANDALONE ? ' ' + T('faq.standalone') : ''))));
+  const faq = h('section.section.wrap', h('div.section-head', h('h2', T('faq.title'))), h('div.faq', faqItems));
+
+  const foot = h('footer.foot.wrap', h('p', T('footer.disclaimer')), h('p', T('footer.privacy')));
+
+  const node = h('div', topBar(app), h('main', hero, inside, howSection, faq), foot);
+  if (app.demo) setDemo(app.demo);
+
+  return {
+    node,
+    setDemo,
+    dispose() {
+      disposers.forEach((fn) => fn());
+    },
+  };
+}

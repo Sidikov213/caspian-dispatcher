@@ -3,7 +3,7 @@
 import { ParseError } from './model.js';
 import { readZip, looksLikeZip } from './zip.js';
 import { parseTelegram, isTelegram } from './parse-telegram.js';
-import { parseTelegramHtml, isTelegramHtml } from './parse-telegram-html.js';
+import { parseTelegramHtml, isTelegramHtml, htmlChatTitle } from './parse-telegram-html.js';
 import { parseWhatsApp, isWhatsApp } from './parse-whatsapp.js';
 import { parseMeta, isMeta } from './parse-meta.js';
 
@@ -47,7 +47,8 @@ export async function loadInputs(inputs) {
       return;
     }
     if (isTelegramHtml(text)) {
-      const key = group;
+      // Pages of one chat share a header; two chats dropped together must not merge.
+      const key = group + '|' + htmlChatTitle(text);
       if (!htmlPages.has(key)) htmlPages.set(key, []);
       htmlPages.get(key).push({ name, text });
       return;
@@ -99,12 +100,20 @@ export async function loadInputs(inputs) {
       fail('message.json', err);
     }
   }
+  const htmlErrors = [];
+  let htmlChats = 0;
   for (const pages of htmlPages.values()) {
     try {
       chats.push(parseTelegramHtml(pages));
+      htmlChats++;
     } catch (err) {
-      fail(pages[0].name, err);
+      htmlErrors.push([pages[0].name, err]);
     }
+  }
+  // An index page (export_results.html) next to real chat pages is not worth an error.
+  for (const [name, err] of htmlErrors) {
+    if (htmlChats && err instanceof ParseError && err.code === 'not_telegram_html') continue;
+    fail(name, err);
   }
 
   const nonEmpty = chats.filter((c) => c.messages.length > 0);

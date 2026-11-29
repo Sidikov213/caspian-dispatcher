@@ -169,6 +169,12 @@ function pageNumber(name) {
 }
 
 /** Cheap sniff on the first ~4 KB of a file's text: is this a page of a Telegram Desktop HTML export? */
+/** The chat name in a page's header — pages of one chat share it. */
+export function htmlChatTitle(text) {
+  const m = RE_PAGE_TITLE.exec(text.slice(0, 16384));
+  return m ? plain(m[1]) : '';
+}
+
 export function isTelegramHtml(text) {
   if (typeof text !== 'string') return false;
   const head = text.slice(0, 4096);

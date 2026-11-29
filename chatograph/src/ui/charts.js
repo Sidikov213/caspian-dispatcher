@@ -51,12 +51,14 @@ const tipHead = (value, labelText) => [h('b', value), labelText];
 
 // ---- helpers ------------------------------------------------------------------
 
-/** Round a maximum up to 1, 2 or 5 × 10ⁿ so the axis ends on a clean number. */
+/** Round a maximum up to a clean number whose half is clean too (the axis has two gridlines). */
 export function niceMax(v) {
   if (v <= 0) return 1;
+  if (v <= 2) return 2;
   const pow = Math.pow(10, Math.floor(Math.log10(v)));
   const f = v / pow;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
+  for (const step of [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10]) if (f <= step) return Math.round(step * pow);
+  return 10 * pow;
 }
 
 /** Quantile cut points over the non-zero values: darker steps for busier cells. */

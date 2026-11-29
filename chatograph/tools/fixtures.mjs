@@ -142,3 +142,58 @@ export async function deflatedZip(files) {
   end.writeUInt32LE(offset, 16);
   return new Uint8Array(Buffer.concat([...chunks, cd, end]));
 }
+
+// ---- Telegram Desktop HTML export ------------------------------------------------------
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;').replace(/\n/g, '<br>');
+const NOT_INCLUDED_HTML = 'Not included, change data exporting settings to download.';
+const mmss = (sec) => `${pad(Math.floor(sec / 60))}:${pad(sec % 60)}`;
+const HTML_BOX = {
+  photo: ['media_photo', 'Photo', () => '1280x960'],
+  sticker: ['media_photo', 'Sticker', () => '512x512'],
+  voice: ['media_voice_message', 'Voice message', (m) => mmss(m.dur || 0)],
+  round: ['media_video', 'Video message', (m) => mmss(m.dur || 0)],
+  video: ['media_video', 'Video file', (m) => mmss(m.dur || 0)],
+  gif: ['media_video', 'Animation', () => '00:03'],
+  file: ['media_file', 'File', () => '1.2 MB'],
+};
+
+/**
+ * The same chat as Telegram Desktop writes it with "Format: HTML": messages.html,
+ * messages2.html, … A simplified but structurally faithful rendering (no userpics, no reactions).
+ * @returns {Array<{name: string, text: string}>}
+ */
+export function toTelegramHtmlPages(chat, perPage = 1000) {
+  const stamp = (t) => {
+    const p = parts(t);
+    return `${pad(p.d)}.${pad(p.mo)}.${p.y} ${pad(p.h)}:${pad(p.mi)}:${pad(p.s)} UTC+03:00`;
+  };
+  const pages = [];
+  const list = chat.messages.filter((m) => m.kind !== 'call');
+  for (let start = 0, n = 1; start < list.length; start += perPage, n++) {
+    let body = '';
+    let prev = -1;
+    list.slice(start, start + perPage).forEach((m, i) => {
+      const joined = i > 0 && m.from === prev;
+      prev = m.from;
+      let inner = `\n<div class="pull_right date details" title="${stamp(m.t)}">\n${pad(parts(m.t).h)}:${pad(parts(m.t).mi)}\n</div>\n`;
+      if (!joined) inner += `<div class="from_name">\n${esc(chat.participants[m.from].name)} \n</div>\n`;
+      if (m.replyTo !== undefined) inner += `<div class="reply_to details">\nIn reply to <a href="#go_to_message${m.replyTo}" onclick="return GoToMessage(${m.replyTo})">this message</a>\n</div>\n`;
+      let content = '';
+      const box = HTML_BOX[m.kind];
+      if (box) {
+        content += `<div class="media_wrap clearfix">\n<div class="media clearfix pull_left ${box[0]}">\n<div class="fill pull_left">\n</div>\n<div class="body">\n<div class="title bold">\n${box[1]}\n</div>\n<div class="description">\n${NOT_INCLUDED_HTML}\n</div>\n<div class="status details">\n${box[2](m)}\n</div>\n</div>\n</div>\n</div>\n`;
+      }
+      if (m.text) content += `<div class="text">\n${esc(m.text)}\n</div>\n`;
+      if (m.fwd) content = `<div class="pull_left forwarded userpic_wrap">\n</div>\n<div class="forwarded body">\n<div class="from_name">\nКанал с мемами <span class="date details" title="${stamp(m.t - 3600000)}"> ${stamp(m.t - 3600000).slice(0, 19)}</span>\n</div>\n${content}</div>\n`;
+      body += `<div class="message default clearfix${joined ? ' joined' : ''}" id="message${m.id}">\n<div class="body">${inner}${content}</div>\n</div>\n`;
+    });
+    const text =
+      `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8"/>\n<title>Exported Data</title>\n</head>\n<body onload="CheckLocation();">\n<div class="page_wrap">\n<div class="page_header">\n<div class="content">\n<div class="text bold">\n${esc(chat.title)}\n</div>\n</div>\n</div>\n<div class="page_body chat_page">\n<div class="history">\n` +
+      (n === 1 ? `<div class="message service" id="message-1">\n<div class="body details">\n1 January 2026\n</div>\n</div>\n` : '') +
+      body +
+      `</div>\n</div>\n</div>\n</body>\n</html>\n`;
+    pages.push({ name: n === 1 ? 'messages.html' : `messages${n}.html`, text });
+  }
+  return pages;
+}

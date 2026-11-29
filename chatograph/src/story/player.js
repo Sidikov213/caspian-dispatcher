@@ -40,8 +40,9 @@ export function openPlayer(opts) {
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const progress = h('div.player-progress');
   const live = h('div.sr-only', { 'aria-live': 'polite' });
-  const tapPrev = h('button.player-tap.prev', { type: 'button', 'aria-label': T('player.prev') });
-  const tapNext = h('button.player-tap.next', { type: 'button', 'aria-label': T('player.next') });
+  // Pointer-only: the bar below has real Back / Next buttons, and the arrow keys work everywhere.
+  const tapPrev = h('button.player-tap.prev', { type: 'button', tabindex: '-1', 'aria-hidden': 'true' });
+  const tapNext = h('button.player-tap.next', { type: 'button', tabindex: '-1', 'aria-hidden': 'true' });
   const frame = h('div.player-frame', canvas, progress, tapPrev, tapNext);
   const toast = h('div.player-toast', { role: 'status', hidden: true });
   const closeBtn = h('button.pbtn.icon.player-close', { type: 'button', 'aria-label': T('common.close'), title: T('common.close') }, icon(ICONS.close));
@@ -63,7 +64,7 @@ export function openPlayer(opts) {
   });
   const anon = h('label.ptoggle', { for: 'player-anon' }, anonBox, T('player.anonymize'));
   const bar = h('div.player-bar', prevBtn, playBtn, nextBtn, saveBtn, shareBtn, zipBtn, videoBtn, anon);
-  const root = h('div.player', { role: 'dialog', 'aria-modal': 'true', 'aria-label': T('dash.watch') }, stage, bar, toast, live);
+  const root = h('div.player', { role: 'dialog', 'aria-modal': 'true', 'aria-label': T('dash.watch'), tabindex: '-1' }, stage, bar, toast, live);
 
   function buildProgress() {
     progress.replaceChildren(...slides.map(() => h('i', h('b'))));
@@ -312,7 +313,7 @@ export function openPlayer(opts) {
   updatePlayBtn();
   layout();
   announce();
-  tapNext.focus({ preventScroll: true });
+  root.focus({ preventScroll: true });
   raf = requestAnimationFrame(tick);
 
   return { close, rebuild };

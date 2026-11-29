@@ -106,8 +106,9 @@ export function buildSlides(S, env) {
       const y = 1110 + lines.length * 82 + 26;
       setFont(c, 'text', 500, 40);
       label(c, L.dateRange(S.range.firstT, S.range.lastT), X0, y, alpha(pal.fg, 0.85));
-      setFont(c, 'text', 600, 40);
-      label(c, ellipsize(c, `${L.count('message', S.totals.messages)} · ${L.count('person', S.people.length)}`, 660), X0, y + 62, pal.fg);
+      const counts = `${L.count('message', S.totals.messages)} · ${L.count('person', S.people.length)}`;
+      fit(c, counts, 'text', 600, 40, 660, 28);
+      label(c, ellipsize(c, counts, 660), X0, y + 62, pal.fg);
     });
   });
 
@@ -158,8 +159,17 @@ export function buildSlides(S, env) {
     add('who', P.yellow, 6, (c, t, pal) => {
       kicker(c, pal, t, T(ppl.length === 2 ? 'story.who.duel' : 'story.who.kicker'));
       reveal(c, prog(t, 0.25, 0.6), () => {
+        const lead = T('story.who.lead', { name: rows[0].name });
         setFont(c, 'display', 800, 70);
-        wrap(c, T('story.who.lead', { name: rows[0].name }), CW, 2).forEach((l, i) => label(c, l, X0, 480 + i * 84, pal.fg));
+        let lines = wrap(c, lead, CW, 3);
+        let step = 84;
+        if (lines.length > 2) {
+          // A long name gets a third line rather than an ellipsis.
+          setFont(c, 'display', 800, 52);
+          lines = wrap(c, lead, CW, 3);
+          step = 64;
+        }
+        lines.forEach((l, i) => label(c, l, X0, 480 + i * step, pal.fg));
       });
       const rowH = Math.min(220, 1060 / rows.length);
       rows.forEach((r, i) => {
@@ -289,8 +299,8 @@ export function buildSlides(S, env) {
       kicker(c, pal, t, T('story.streak.kicker'));
       reveal(c, prog(t, 0.25, 0.6), () => {
         const shown = Math.round(st.days * prog(t, 0.3, 1.2, ease.expo));
-        const size = fit(c, String(st.days), 'display', 900, 400, CW * 0.7);
-        label(c, String(shown), X0 - size * 0.05, 770, pal.fg);
+        const size = fit(c, L.num(st.days), 'display', 900, 400, CW * 0.7);
+        label(c, L.num(shown), X0 - size * 0.05, 770, pal.fg);
         setFont(c, 'display', 800, 96);
         label(c, L.plural('day', st.days), X0, 890, pal.fg);
       }, 70);

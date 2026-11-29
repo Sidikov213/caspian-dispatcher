@@ -8,7 +8,8 @@ import { loadInputs } from '../src/core/load.js';
 import { analyze } from '../src/core/analyze.js';
 import { demoChat } from '../src/core/demo.js';
 import { localEpoch } from '../src/core/time.js';
-import { toTelegramJson, toWhatsAppTxt, deflatedZip } from '../tools/fixtures.mjs';
+import { toTelegramJson, toWhatsAppTxt, toTelegramHtmlPages, deflatedZip } from '../tools/fixtures.mjs';
+import { parseTelegramHtml } from '../src/core/parse-telegram-html.js';
 
 const NOT_INCLUDED = '(File not included. Change data exporting settings to download.)';
 
@@ -325,4 +326,38 @@ test('load: sniffs formats, opens archives, merges, reports errors', async () =>
 
   const empty = await loadInputs([{ name: 'empty.zip', blob: blob(writeZip([{ name: 'readme.md', data: new Uint8Array(3) }])) }]);
   assert.deepEqual(empty.errors.map((e) => e.code), ['zip_nothing']);
+});
+
+// ------------------------------------------------------------ Telegram HTML ---
+
+test('telegram html: demo round trip across pages', () => {
+  const demo = demoChat('ru');
+  const pages = toTelegramHtmlPages(demo);
+  assert.ok(pages.length >= 12, 'a thousand messages per page');
+  const parsed = parseTelegramHtml(pages.slice().reverse());
+  assert.equal(parsed.platform, 'telegram');
+  assert.equal(parsed.title, demo.title);
+  assert.equal(parsed.messages.length, demo.messages.length);
+  const a = analyze(demo);
+  const b = analyze(parsed);
+  for (const key of ['messages', 'words', 'emojis', 'links', 'laughs', 'questions', 'voiceSec', 'roundSec', 'forwarded']) assert.equal(b.totals[key], a.totals[key], key);
+  assert.deepEqual(b.totals.kinds, a.totals.kinds);
+  assert.deepEqual(b.people.map((p) => [p.name, p.messages, p.words, p.starts, p.medianReply, p.replies]), a.people.map((p) => [p.name, p.messages, p.words, p.starts, p.medianReply, p.replies]));
+  assert.deepEqual(b.words.top, a.words.top);
+  assert.deepEqual(b.timeline.days, a.timeline.days);
+});
+
+test('load: html pages of two chats stay two chats; an index page is ignored', async () => {
+  const one = demoChat('ru');
+  one.messages = one.messages.slice(0, 2500);
+  const two = demoChat('en');
+  two.messages = two.messages.slice(0, 1200);
+  const index = '<!DOCTYPE html><html><body><div class="page_wrap"><div class="page_header"><div class="content"><div class="text bold">Exported Data</div></div></div><div class="page_body"></div></div></body></html>';
+  const inputs = [...toTelegramHtmlPages(one), ...toTelegramHtmlPages(two)].map((p, i) => ({ name: p.name, blob: new Blob([p.text]) }));
+  inputs.push({ name: 'export_results.html', blob: new Blob([index]) });
+  const r = await loadInputs(inputs);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.chats.map((c) => [c.title, c.messages.length]), [[one.title, 2500], [two.title, 1200]]);
+  const alone = await loadInputs([{ name: 'export_results.html', blob: new Blob([index]) }]);
+  assert.deepEqual(alone.errors.map((e) => e.code), ['not_telegram_html']);
 });

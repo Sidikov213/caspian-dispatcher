@@ -60,12 +60,16 @@ export function buildSlides(S, env) {
     }, 0);
   };
   const footer = (c, pal) => {
-    setFont(c, 'text', 600, 30);
-    label(c, ellipsize(c, title, site ? CW * 0.5 : CW), X0, 1838, alpha(pal.fg, 0.72));
+    // The address is what brings the next person in: it is never cut short. A long one
+    // gets a smaller size, and the chat title takes whatever room is left.
+    let taken = 0;
     if (site) {
-      setFont(c, 'display', 600, 26);
-      label(c, ellipsize(c, site, CW * 0.46), X1, 1838, pal.fg, 'right');
+      fit(c, site, 'display', 600, 26, CW * 0.72, 17);
+      taken = c.measureText(site).width + 36;
+      label(c, site, X1, 1838, pal.fg, 'right');
     }
+    setFont(c, 'text', 600, 30);
+    if (CW - taken > 140) label(c, ellipsize(c, title, CW - taken), X0, 1838, alpha(pal.fg, 0.72));
   };
   const kicker = (c, pal, t, str, y = 280) => reveal(c, prog(t, 0.1, 0.5), () => pill(c, str, X0, y, pal.fg, pal.bg), 30);
 

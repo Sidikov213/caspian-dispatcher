@@ -12,7 +12,7 @@ export function topBar(app, onHome) {
     h('button.logo', { type: 'button', onclick: onHome || (() => window.scrollTo({ top: 0 })) }, logoSvg(), L.dict.brand),
     h(
       'div.top-actions',
-      REPO ? h('a.btn.btn-ghost.btn-sm', { href: REPO, target: '_blank', rel: 'noopener' }, L.t('common.source')) : null,
+      REPO ? h('a.btn.btn-ghost.btn-sm.top-source', { href: REPO, target: '_blank', rel: 'noopener' }, L.t('common.source')) : null,
       h('button.btn.btn-ghost.btn-sm', { type: 'button', onclick: () => app.setLang(app.lang === 'ru' ? 'en' : 'ru'), 'aria-label': L.t('common.lang'), title: L.t('common.lang') }, L.t('common.langCode'))
     )
   );
@@ -226,7 +226,7 @@ export function renderLanding(app) {
   const faqItems = L.dict.faq.items.map((x, i) => h('details', i === 0 ? { open: true } : null, h('summary', x.q), h('p', x.a + (i === 0 && STANDALONE ? ' ' + T('faq.standalone') : ''))));
   const faq = h('section.section.wrap', h('div.section-head', h('h2', T('faq.title'))), h('div.faq', faqItems));
 
-  const foot = h('footer.foot.wrap', h('p', T('footer.disclaimer')), h('p', T('footer.privacy')));
+  const foot = h('footer.foot.wrap', h('p', T('footer.disclaimer')), h('p', T('footer.privacy'), REPO ? [' ', h('a', { href: REPO, target: '_blank', rel: 'noopener' }, T('common.source'))] : null));
 
   const node = h('div', topBar(app), h('main', hero, inside, howSection, faq), foot);
   if (app.demo) setDemo(app.demo);

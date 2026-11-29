@@ -437,6 +437,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 }
 @media (max-width: 560px) {
   .trust { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .top-source { display: none; } /* the link is in the footer too; the header has no room for it here */
   .inside { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .records { grid-template-columns: minmax(0, 1fr); }

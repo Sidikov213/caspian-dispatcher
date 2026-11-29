@@ -64,7 +64,7 @@ export const ICON =
   );
 
 async function main() {
-  const site = process.env.CHATOGRAPH_SITE || '';
+  const site = (process.env.CHATOGRAPH_SITE || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   const repo = process.env.CHATOGRAPH_REPO || '';
   const css = (await transform((await fontsCss()) + (await readFile(r('src', 'styles.css'), 'utf8')), { loader: 'css', minify: true })).code;
   const define = (standalone) => ({

@@ -1,6 +1,5 @@
 # Builds the page and publishes dist/ to GitHub Pages on every push to main.
-# Works once this folder is the root of its own repository
-# (Settings → Pages → Source: GitHub Actions).
+# One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
 name: Deploy to GitHub Pages
 
 on:
@@ -31,14 +30,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Build
-        # Set the repository variable CHATOGRAPH_SITE (Settings → Variables) to your domain,
-        # e.g. "you.github.io/chatograph" — it is printed on the share cards.
+        # The address printed on the share cards: the repository variable CHATOGRAPH_SITE
+        # (Settings → Variables, e.g. "chatograph.example") or, without it, the Pages URL.
         env:
-          CHATOGRAPH_SITE: ${{ vars.CHATOGRAPH_SITE }}
+          CHATOGRAPH_SITE: ${{ vars.CHATOGRAPH_SITE || steps.pages.outputs.base_url }}
           CHATOGRAPH_REPO: ${{ github.server_url }}/${{ github.repository }}
         run: npm run build
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

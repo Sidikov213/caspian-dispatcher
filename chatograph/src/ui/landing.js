@@ -77,6 +77,9 @@ export function renderLanding(app) {
   let depth = 0;
   const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
   const over = (on) => {
+    // The prompt is shorter than the title: in a narrow window it would take one line
+    // instead of two and pull the zone out from under the file being dragged.
+    dropTitle.style.minHeight = on ? dropTitle.offsetHeight + 'px' : '';
     drop.classList.toggle('is-over', on);
     dropTitle.textContent = T(on ? 'landing.dropActive' : 'landing.dropTitle');
   };

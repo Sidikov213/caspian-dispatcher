@@ -11,7 +11,7 @@ import { People, ParseError } from './model.js';
 const MARKS = /[‎‏‪-‮⁦-⁩﻿]/g;
 
 const HEADER =
-  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([AaPp])\.?\s?[Mm]\.?)?(?:\]\s?|\s+[-–]\s+)(.*)$/;
+  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4})(?:\s?г\.)?,?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([AaPp])\.?\s?[Mm]\.?)?(?:\]\s?|\s+[-–]\s+)(.*)$/;
 
 const DELETED = new Set(
   [
@@ -27,19 +27,24 @@ const DELETED = new Set(
   ]
 );
 
+// Anchored at the end and tried only when the text ends with ">": a leading \s* here would
+// make a message that is mostly whitespace take quadratic time.
 const EDITED =
-  /\s*<(?:this message was edited|сообщение изменено|это сообщение изменено|это сообщение было изменено|se editó este mensaje|diese nachricht wurde bearbeitet|mensagem editada|ce message a été modifié|questo messaggio è stato modificato|це повідомлення змінено)>\s*$/i;
+  /<(?:this message was edited|сообщение изменено|это сообщение изменено|это сообщение было изменено|se editó este mensaje|diese nachricht wurde bearbeitet|mensagem editada|ce message a été modifié|questo messaggio è stato modificato|це повідомлення змінено)>$/i;
 
-// "image omitted" (iOS) in the languages we know; the first word picks the kind.
+// JavaScript's \b only knows ASCII word characters, so "изображение отсутствует" needs a Unicode-aware boundary.
+const END = '(?![\\p{L}\\p{N}])';
+const kindRe = (words) => new RegExp('^(?:' + words + ')' + END, 'iu');
 const OMITTED_KIND = [
-  [/^(?:image|изображение|фото|imagen|bild|imagem|immagine|зображення)\b/i, 'photo'],
-  [/^(?:video|видео|vídeo|відео)\b/i, 'video'],
-  [/^(?:audio|аудио|аудіо)\b/i, 'voice'],
-  [/^(?:sticker|стикер|наклейка|стікер)\b/i, 'sticker'],
-  [/^gif\b/i, 'gif'],
-  [/^(?:document|документ|documento|dokument)\b/i, 'file'],
-  [/^(?:contact card|карточка контакта|контакт|tarjeta de contacto)\b/i, 'contact'],
+  [kindRe('image|изображение|фото|фотография|imagen|bild|imagem|immagine|зображення'), 'photo'],
+  [kindRe('video|видео|vídeo|відео'), 'video'],
+  [kindRe('audio|аудио|аудиофайл|аудиозапись|аудіо'), 'voice'],
+  [kindRe('sticker|стикер|наклейка|стікер'), 'sticker'],
+  [kindRe('gif'), 'gif'],
+  [kindRe('document|документ|documento|dokument'), 'file'],
+  [kindRe('contact card|карточка контакта|контакт|tarjeta de contacto'), 'contact'],
 ];
+const OMITTED_TAIL = /(?:^|\s)(?:omitted|отсутствует|пропущено|пропущен|пропущена|omitido|omitida|weggelassen|omis|omesso)$/iu;
 
 const EXT_KIND = {
   jpg: 'photo', jpeg: 'photo', png: 'photo', heic: 'photo', webp: 'sticker',
@@ -66,8 +71,9 @@ function classify(body) {
   const lrm = /^[‎‏]/.test(body);
   let text = body.replace(MARKS, '');
   let edited = false;
-  if (EDITED.test(text)) {
-    text = text.replace(EDITED, '');
+  const tail = text.trimEnd();
+  if (tail.endsWith('>') && EDITED.test(tail)) {
+    text = tail.replace(EDITED, '').trimEnd();
     edited = true;
   }
   const first = text.split('\n', 1)[0].trim();
@@ -90,7 +96,7 @@ function classify(body) {
   const attached = /^(\S[^\n]*\.\w{2,5}) \([^()\n]{3,40}\)$/.exec(first);
   if (attached) return done(kindFromFile(attached[1]), rest);
 
-  if (lrm || /\b(?:omitted|отсутствует|пропущено|пропущен|omitido|omitida|weggelassen|omis|omesso)$/i.test(low)) {
+  if (lrm || OMITTED_TAIL.test(low)) {
     if (low.length <= 60) {
       for (const [re, kind] of OMITTED_KIND) if (re.test(low)) return done(kind, rest);
     }
@@ -208,7 +214,8 @@ export function parseWhatsApp(text, opts = {}) {
     const sep = e.rest.indexOf(': ');
     const head = sep === -1 ? e.rest.split('\n', 1)[0] : e.rest.slice(0, sep);
     const endsWithColon = sep === -1 && /^[^\n]{1,80}:$/.test(e.rest.trim());
-    if ((sep === -1 && !endsWithColon) || head.length > 80 || head.includes('\n')) {
+    // A name never holds a quotation mark; «X changed the subject to "Trip: plans"» is a system line.
+    if ((sep === -1 && !endsWithColon) || head.length > 80 || head.includes('\n') || /["“”«»]/.test(head)) {
       service++;
       continue;
     }

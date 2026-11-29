@@ -70,15 +70,16 @@ export function makeI18n(lang) {
       const s = sec % 60;
       return s ? `${m} ${u.m} ${s} ${u.s}` : `${m} ${u.m}`;
     }
-    if (sec < 3600) return `${Math.round(sec / 60)} ${u.m}`;
-    if (sec < 86400) {
-      const h = Math.floor(sec / 3600);
-      const m = Math.round((sec % 3600) / 60);
-      return m ? `${h} ${u.h} ${m} ${u.m}` : `${h} ${u.h}`;
+    // Round once, at the smallest unit shown, so a carry never prints "60 min" or "24 h".
+    const mins = Math.round(sec / 60);
+    if (mins < 60) return `${mins} ${u.m}`;
+    if (mins < 1440) {
+      const m = mins % 60;
+      return m ? `${Math.floor(mins / 60)} ${u.h} ${m} ${u.m}` : `${Math.floor(mins / 60)} ${u.h}`;
     }
-    const d = Math.floor(sec / 86400);
-    const h = Math.round((sec % 86400) / 3600);
-    return h ? `${d} ${u.d} ${h} ${u.h}` : `${d} ${u.d}`;
+    const hours = Math.round(sec / 3600);
+    const h = hours % 24;
+    return h ? `${Math.floor(hours / 24)} ${u.d} ${h} ${u.h}` : `${Math.floor(hours / 24)} ${u.d}`;
   };
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -105,6 +106,7 @@ export function makeI18n(lang) {
   const dateRange = (a, b) => {
     const pa = parts(a);
     const pb = parts(b);
+    if (pa.y === pb.y && pa.mo === pb.mo && pa.d === pb.d) return date(b);
     return pa.y === pb.y ? `${dayMonth(a)} — ${date(b)}` : `${date(a)} — ${date(b)}`;
   };
   const weekday = (dow) => dict.weekdays.full[dow];

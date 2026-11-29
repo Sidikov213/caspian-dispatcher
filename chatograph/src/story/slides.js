@@ -207,7 +207,8 @@ export function buildSlides(S, env) {
         kicker(c, pal, t, T(byYear ? 'story.months.kickerYears' : 'story.months.kicker'));
         const n = buckets.length;
         const gap = n > 10 ? 14 : 24;
-        const bw = (CW - gap * (n - 1)) / n;
+        // Two or three months would otherwise be slabs half the card wide.
+        const bw = Math.min(150, (CW - gap * (n - 1)) / n);
         const bottom = 1110;
         buckets.forEach((b, i) => {
           const x = X0 + i * (bw + gap);
@@ -375,10 +376,18 @@ export function buildSlides(S, env) {
           reveal(c, prog(t, 1.3, 0.6), () => {
             pill(c, T('story.speed.starter'), X0, 1180, pal.fg, pal.bg);
             const name = nameOf(starter.idx);
-            fit(c, name, 'display', 800, 110, CW - 240);
-            label(c, name, X0, 1400, pal.fg);
+            // A short name is set large; a long one wraps at a readable size instead of shrinking away.
+            let lines = [name];
+            let step = 0;
+            if (fit(c, name, 'display', 800, 110, CW - 240, 58) <= 58) {
+              setFont(c, 'display', 800, 58);
+              lines = wrap(c, name, CW - 240, 2);
+              step = 68;
+            }
+            const base = 1400 - (lines.length - 1) * step * 0.5;
+            lines.forEach((l, i) => label(c, l, X0, base + i * step, pal.fg));
             setFont(c, 'text', 600, 50);
-            label(c, L.count('time', starter.starts), X0, 1478, pal.fg);
+            label(c, L.count('time', starter.starts), X0, base + (lines.length - 1) * step + 78, pal.fg);
           });
         }
       });
@@ -550,8 +559,8 @@ export function buildSlides(S, env) {
       const [num, agree] = fig(n);
       return [num, L.plural(name, agree)];
     };
-    const cells = [unit('message', S.totals.messages), unit('word', S.totals.words), [L.num(S.range.activeDays), T('story.outro.days')]];
-    if (S.records.streak) cells.push([L.num(S.records.streak.days), T('story.outro.streak')]);
+    const cells = [unit('message', S.totals.messages), unit('word', S.totals.words), [L.num(S.range.activeDays), T('story.outro.days', { unit: L.plural('day', S.range.activeDays) })]];
+    if (S.records.streak) cells.push([L.num(S.records.streak.days), T('story.outro.streak', { unit: L.plural('day', S.records.streak.days) })]);
     if (S.totals.emojis) cells.push(unit('emoji', S.totals.emojis));
     if (S.totals.voiceSec >= 60) cells.push([L.dur(S.totals.voiceSec), T('story.media.voice')]);
     else if (S.totals.media) cells.push([fig(S.totals.media)[0], T('dash.kinds.media').toLowerCase()]);
@@ -593,6 +602,13 @@ export function buildSlides(S, env) {
     });
   }
 
+  // What each card is about, for screen readers: the picture itself is a canvas.
+  const names = {
+    cover: tag, messages: T('story.messages.kicker'), who: T('story.who.kicker'), months: T('story.months.kicker'), clock: T('story.clock.kicker'),
+    streak: T('story.streak.kicker'), speed: T('story.speed.kicker'), words: T('story.words.kicker'), emoji: T('story.emoji.kicker'),
+    media: T('story.media.kicker'), awards: T('story.awards.kicker'), summary: T('story.outro.kicker'),
+  };
+  for (const s of slides) s.label = names[s.id] || '';
   return slides;
 }
 

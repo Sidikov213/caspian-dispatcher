@@ -211,18 +211,17 @@ export function renderLanding(app) {
 
   const tabsDef = [['telegram', 'Telegram'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']];
   let tab = 'telegram';
-  const stepsBox = h('div', { role: 'tabpanel', id: 'how-panel' });
+  const stepsBox = h('div', { id: 'how-panel' });
   const tabButtons = tabsDef.map(([key, name]) =>
-    h('button.tab', { type: 'button', role: 'tab', id: 'how-tab-' + key, 'aria-controls': 'how-panel', onclick: () => showTab(key) }, name)
+    h('button.tab', { type: 'button', 'aria-controls': 'how-panel', onclick: () => showTab(key) }, name)
   );
   function showTab(key) {
     tab = key;
-    tabButtons.forEach((b, i) => b.setAttribute('aria-selected', String(tabsDef[i][0] === tab)));
-    stepsBox.setAttribute('aria-labelledby', 'how-tab-' + key);
+    tabButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(tabsDef[i][0] === tab)));
     fill(stepsBox, h('ol.steps', L.dict.how[key].map((s) => h('li', h('span', s)))), key === 'telegram' ? h('p.note', T('how.telegramNote')) : null);
   }
   showTab(tab);
-  const howSection = h('section.section.wrap', { id: 'how' }, h('div.section-head', h('h2', T('how.title'))), h('div.tabs', { role: 'tablist' }, tabButtons), stepsBox);
+  const howSection = h('section.section.wrap', { id: 'how' }, h('div.section-head', h('h2', T('how.title'))), h('div.tabs', { role: 'group', 'aria-label': T('how.title') }, tabButtons), stepsBox);
 
   const faqItems = L.dict.faq.items.map((x, i) => h('details', i === 0 ? { open: true } : null, h('summary', x.q), h('p', x.a + (i === 0 && STANDALONE ? ' ' + T('faq.standalone') : ''))));
   const faq = h('section.section.wrap', h('div.section-head', h('h2', T('faq.title'))), h('div.faq', faqItems));

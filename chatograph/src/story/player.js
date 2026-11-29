@@ -96,7 +96,8 @@ export function openPlayer(opts) {
 
   // ---- playback ----------------------------------------------------------------
   function announce() {
-    live.textContent = T('player.slideOf', { i: index + 1, n: slides.length });
+    const label = slides[index].label;
+    live.textContent = T('player.slideOf', { i: index + 1, n: slides.length }) + (label ? ': ' + label : '');
     prevBtn.disabled = index === 0;
     nextBtn.disabled = index === slides.length - 1;
     clearTimeout(prerenderTimer);
@@ -217,24 +218,23 @@ export function openPlayer(opts) {
   }
 
   // ---- input -------------------------------------------------------------------
+  // Hold to pause, like phone stories: playback stops while a finger is down and
+  // resumes on release. A short press is a tap and flips the card instead.
   let downAt = 0;
   let held = false;
+  let wasPlaying = false;
   const press = (e) => {
     if (e.button) return;
     downAt = performance.now();
     held = false;
-    if (playing) {
-      playing = false; // hold to pause, without touching the button state
-    }
+    wasPlaying = playing;
+    playing = false;
   };
   const release = () => {
     if (!downAt) return;
     held = performance.now() - downAt > 320;
     downAt = 0;
-    if (!still && !playing && held) {
-      playing = true;
-      updatePlayBtn();
-    }
+    if (wasPlaying && !still) playing = true;
   };
   for (const [el, dir] of [[tapPrev, -1], [tapNext, 1]]) {
     el.addEventListener('pointerdown', press);

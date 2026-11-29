@@ -38,7 +38,7 @@ Nothing is stored: close the tab and the data is gone. `localStorage` holds only
 | WhatsApp | `.txt` or `.zip` | Chat → "Export chat" → "Without media". Android and iPhone, 12- and 24-hour clocks; day/month order is detected. |
 | Instagram, Messenger | `message_1.json`… | "Download your information" in JSON format, folder `messages/inbox/<chat>`. |
 
-ZIP archives are read without unpacking them whole: from a multi-gigabyte export with media, only the chat file is extracted.
+Pick the file, drop it on the page or paste it from the clipboard. You can also drop the whole export folder: the right files are found inside. ZIP archives are read without unpacking them whole: from a multi-gigabyte export with media, only the chat file is extracted.
 
 ## Running it
 

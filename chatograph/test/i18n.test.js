@@ -99,6 +99,9 @@ test('Russian plurals and formats', () => {
   assert.equal(L.dur(1200), '20 мин');
   assert.equal(L.dur(3 * 3600 + 23 * 60), '3 ч 23 мин');
   assert.equal(L.dur(6 * 86400 + 21 * 3600), '6 дн 21 ч');
+  // Rounding carries into the next unit instead of printing "60 мин" or "24 ч".
+  assert.deepEqual([L.dur(3599), L.dur(7199), L.dur(86399), L.dur(2 * 86400 - 1), L.dur(599), L.dur(600)], ['1 ч', '2 ч', '1 дн', '2 дн', '9 мин 59 сек', '10 мин']);
+  assert.equal(L.dateRange(localEpoch(2026, 3, 14, 9), localEpoch(2026, 3, 14, 23)), '14 марта 2026');
   assert.equal(L.compact(9999).replace(/\s/g, ' '), '9 999');
   assert.equal(L.compact(30499), '30,5 тыс.');
   assert.equal(L.compact(4200000), '4,2 млн');

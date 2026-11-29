@@ -290,7 +290,7 @@ export default {
     loved: { title: 'Chat Favourite', text: 'reactions received: {value}' },
     generous: { title: 'Generous Soul', text: 'reactions given: {value}' },
     capslock: { title: 'CAPS LOCK', text: 'messages in all caps: {value}' },
-    burst: { title: 'Machine Gun', text: '{value} in a row' },
+    burst: { title: 'Rapid Fire', text: '{value} in a row' },
     marathon: { title: 'Marathoner', text: 'active on {value}' },
     forwarder: { title: 'Postman', text: 'messages forwarded: {value}' },
     lastword: { title: 'Last Word', text: 'ends conversations the most: {value}' },
@@ -320,7 +320,7 @@ export default {
     emoji: { kicker: 'Emoji of the year', kickerAll: 'Your top emoji', total: '{count} sent in total' },
     media: { kicker: 'More than text', voice: 'of voice messages', round: 'of video notes' },
     awards: { kicker: 'Chat awards' },
-    outro: { kicker: 'In short', cta: 'Make a recap of your own chat', free: 'Free. Your messages never leave your device.', days: 'active days', streak: 'days in a row' },
+    outro: { kicker: 'In short', cta: 'Make a recap of your own chat', free: 'Free. Your messages never leave your device.', days: '{unit} active', streak: '{unit} in a row' },
     made: 'Made with Chatograph',
   },
 

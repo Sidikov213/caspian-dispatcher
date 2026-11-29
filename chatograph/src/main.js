@@ -11,7 +11,7 @@ import { buildSlides } from './story/slides.js';
 import { clearTextCache } from './story/draw.js';
 import { openPlayer } from './story/player.js';
 import { h, nextFrame } from './ui/dom.js';
-import { renderLanding, topBar } from './ui/landing.js';
+import { renderLanding, topBar, dropReader } from './ui/landing.js';
 import { renderDashboard } from './ui/dashboard.js';
 import { siteLabel, saveBlob, store, STANDALONE } from './ui/platform.js';
 
@@ -326,6 +326,17 @@ function boot() {
   if (STANDALONE) document.title = state.L.dict.pageTitle;
   render();
   window.addEventListener('hashchange', route);
+
+  // The start page has its own drop zone; everywhere else a dropped file must not
+  // make the browser navigate to it, and opens as the next chat instead.
+  const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  window.addEventListener('dragover', (e) => hasFiles(e) && e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    if (state.screen === 'landing' || state.screen === 'loading' || player) return;
+    dropReader(e.dataTransfer)().then((files) => files.length && loadFiles(files));
+  });
 
   // The preview needs the fonts, the demo chat and its statistics: all after first paint.
   const fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 100px Unbounded', 'AaЯя0'), document.fonts.load('600 40px Onest', 'AaЯя0')]).catch(() => {}) : Promise.resolve();

@@ -201,7 +201,7 @@ a { color: var(--brand); text-underline-offset: 3px; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .tab { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; font-weight: 600; }
-.tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.tab[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .steps { counter-reset: step; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; max-width: 900px; }
 .steps li { min-width: 0; counter-increment: step; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
 .steps li::before { content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sun); color: #17130a; font: 700 14px/1 var(--font-display); }
@@ -430,7 +430,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "preview" "trust"; gap: 30px; padding-block: 12px 40px; }
   .phone { width: min(70%, 260px); }
   .inside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .kpi-hero { grid-column: 1 / -1; }
   .dgrid, .dgrid-3 { grid-template-columns: minmax(0, 1fr); }
   .records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -440,8 +440,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .inside { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .records { grid-template-columns: minmax(0, 1fr); }
-  .rank-row, .rank.compact .rank-row { grid-template-columns: minmax(0, 92px) minmax(0, 1fr) auto; gap: 8px; }
-  .rank.text .rank-row { grid-template-columns: minmax(0, 46%) minmax(0, 1fr) auto; }
+  /* narrow: the name gets its own line and the bar drops under it */
+  .rank { gap: 12px; }
+  .rank-row, .rank.compact .rank-row, .rank.text .rank-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name val" "bar bar"; gap: 5px 10px; }
+  .rank-name { grid-area: name; }
+  .rank-val { grid-area: val; }
+  .rank-bar { grid-area: bar; height: 10px; }
   .player-stage { padding-top: 58px; }
   .sig, .fav { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .sig .rank-name { padding-top: 10px; }

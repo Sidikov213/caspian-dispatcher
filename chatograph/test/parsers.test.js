@@ -361,3 +361,30 @@ test('load: html pages of two chats stay two chats; an index page is ignored', a
   const alone = await loadInputs([{ name: 'export_results.html', blob: new Blob([index]) }]);
   assert.deepEqual(alone.errors.map((e) => e.code), ['not_telegram_html']);
 });
+
+// ------------------------------------------------------------ regressions ---
+
+test('whatsapp: Russian iPhone placeholders are media, not system lines', () => {
+  const lines = ['изображение отсутствует', 'видео отсутствует', 'аудиофайл отсутствует', 'стикер отсутствует', 'GIF отсутствует', 'документ отсутствует'];
+  const chat = parseWhatsApp(lines.map((l, i) => `[13.12.2025, 14:05:${10 + i}] Аня: \u200e${l}`).join('\n'));
+  assert.deepEqual(chat.messages.map((m) => m.kind), ['photo', 'video', 'voice', 'sticker', 'gif', 'file']);
+  assert.equal(chat.service, 0);
+  // Words that merely start the same way are ordinary text.
+  const text = parseWhatsApp(['13.12.2025, 14:05 - Аня: видеокарта сгорела', '13.12.2025, 14:06 - Аня: фотографировать будем?', '13.12.2025, 14:07 - Ann: image is everything'].join('\n'));
+  assert.deepEqual(text.messages.map((m) => m.kind), ['text', 'text', 'text']);
+});
+
+test('whatsapp: a system line that quotes a colon does not invent a participant', () => {
+  const chat = parseWhatsApp(['13.12.2025, 14:05 - Аня изменил(-а) тему на "Дача: планы"', '13.12.2025, 14:06 - Аня: привет', '13.12.2025 г., 14:07 - Иван: здравей'].join('\n'));
+  assert.deepEqual(chat.participants.map((p) => p.name), ['Аня', 'Иван']);
+  assert.equal(chat.service, 1);
+  assert.equal(chat.messages[1].t, localEpoch(2025, 12, 13, 14, 7));
+});
+
+test('whatsapp: a message that is mostly whitespace parses in linear time', () => {
+  const started = performance.now();
+  const chat = parseWhatsApp('13.12.2025, 14:05 - Аня: начало' + ' '.repeat(200000) + 'конец <Сообщение изменено>');
+  assert.ok(performance.now() - started < 1000, 'took ' + Math.round(performance.now() - started) + ' ms');
+  assert.equal(chat.messages[0].edited, true);
+  assert.ok(chat.messages[0].text.endsWith('конец'));
+});

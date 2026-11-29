@@ -361,7 +361,7 @@ for (const [width, scheme] of [[360, 'dark'], [768, 'light'], [1024, 'dark'], [1
     assert.equal(await page.locator('.hero h1').innerText(), 'How much did you talk this year?');
     await noOverflow(page, 'landing');
     for (const tab of ['WhatsApp', 'Instagram']) {
-      await page.getByRole('tab', { name: tab }).click();
+      await page.getByRole('button', { name: tab, exact: true }).click();
       assert.ok(!(await page.locator('#how-panel').innerText()).includes('null'));
     }
     await page.getByRole('button', { name: 'Try it on a demo chat' }).click();

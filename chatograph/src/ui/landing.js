@@ -20,6 +20,40 @@ export function topBar(app, onHome) {
 
 const STRIPES = ['#2b2be8', '#ff5a36', '#12c29b', '#ffd43a'];
 
+// Folders that hold media in an export: never worth walking into.
+const SKIP_DIRS = /^(photos|video_files|voice_messages|round_video_messages|stickers|files|images|css|js|profile_pictures|stories|__MACOSX)$/i;
+const CHAT_FILE = /^(result\.json|messages\d*\.html|message_\d+\.json|[^/]*\.txt|[^/]*\.zip)$/i;
+
+/**
+ * Files from a drop. People drag the whole export folder ("ChatExport_2026-11-29"),
+ * so folders are walked for the chat files inside. The entries must be taken
+ * synchronously, while the drop event is still alive; reading them can wait.
+ */
+export function dropReader(dataTransfer) {
+  const plain = [...(dataTransfer.files || [])];
+  const entries = [...(dataTransfer.items || [])].map((it) => (it.kind === 'file' && typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null));
+  if (!entries.some((e) => e && e.isDirectory)) return () => Promise.resolve(plain);
+  return async () => {
+    const out = [];
+    const walk = async (entry, depth) => {
+      if (out.length >= 500) return;
+      if (entry.isFile) {
+        if (CHAT_FILE.test(entry.name)) out.push(await new Promise((resolve, reject) => entry.file(resolve, reject)));
+        return;
+      }
+      if (!entry.isDirectory || depth > 5 || SKIP_DIRS.test(entry.name)) return;
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+        if (!batch.length) break;
+        for (const child of batch) await walk(child, depth + 1);
+      }
+    };
+    for (const entry of entries) if (entry) await walk(entry, 0).catch(() => {});
+    return out.length ? out : plain;
+  };
+}
+
 export function renderLanding(app) {
   const L = app.L;
   const T = L.t;
@@ -63,9 +97,18 @@ export function renderLanding(app) {
     e.preventDefault();
     depth = 0;
     over(false);
-    const files = [...e.dataTransfer.files];
-    if (files.length) app.loadFiles(files);
+    dropReader(e.dataTransfer)().then((files) => files.length && app.loadFiles(files));
   };
+  // Ctrl+V with a copied file works too.
+  const onPaste = (e) => {
+    const files = e.clipboardData ? [...e.clipboardData.files] : [];
+    if (files.length) {
+      e.preventDefault();
+      app.loadFiles(files);
+    }
+  };
+  window.addEventListener('paste', onPaste);
+  disposers.push(() => window.removeEventListener('paste', onPaste));
   for (const [type, fn] of [['dragenter', onEnter], ['dragover', onOver], ['dragleave', onLeave], ['drop', onDrop]]) {
     window.addEventListener(type, fn);
     disposers.push(() => window.removeEventListener(type, fn));

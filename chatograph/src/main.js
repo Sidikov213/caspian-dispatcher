@@ -131,6 +131,7 @@ function setLang(lang) {
   state.L = makeI18n(lang);
   store.set('chatograph.lang', lang);
   document.documentElement.lang = lang;
+  if (STANDALONE) document.title = state.L.dict.pageTitle;
   clearTextCache();
   if (state.isDemo && state.chat) {
     // The demo chat is written in the interface language.
@@ -322,6 +323,7 @@ function boot() {
   state.lang = saved === 'ru' || saved === 'en' ? saved : detectLang(navigator.languages || [navigator.language]);
   state.L = makeI18n(state.lang);
   document.documentElement.lang = state.lang;
+  if (STANDALONE) document.title = state.L.dict.pageTitle;
   render();
   window.addEventListener('hashchange', route);
 

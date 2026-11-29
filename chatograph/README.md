@@ -57,7 +57,7 @@ npm run serve        # http://localhost:4173
 
 ```bash
 npm i -D playwright && npx playwright install chromium
-npm run e2e          # 24 проверки; с флагом --video ещё и запись видео
+npm run e2e          # 27 проверок; с флагом --video ещё и запись видео
 ```
 
 ## Публикация

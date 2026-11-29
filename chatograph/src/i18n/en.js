@@ -3,6 +3,7 @@ const f = (one, other) => ({ one, other });
 export default {
   locale: 'en-US',
   brand: 'Chatograph',
+  pageTitle: 'Chatograph — a year in review for your chats',
   compact: { k: 'K', m: 'M' },
   dur: { s: 'sec', m: 'min', h: 'h', d: 'd' },
   months: {

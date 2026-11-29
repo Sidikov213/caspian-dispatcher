@@ -57,7 +57,7 @@ End-to-end test in a browser (needs Playwright with Chromium):
 
 ```bash
 npm i -D playwright && npx playwright install chromium
-npm run e2e          # 24 checks; add --video to record the story as well
+npm run e2e          # 27 checks; add --video to record the story as well
 ```
 
 ## Deploying

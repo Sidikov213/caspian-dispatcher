@@ -3,6 +3,7 @@ const f = (one, few, many, other = few) => ({ one, few, many, other });
 export default {
   locale: 'ru-RU',
   brand: 'Чатограф',
+  pageTitle: 'Чатограф — итоги года вашего чата',
   compact: { k: ' тыс.', m: ' млн' },
   dur: { s: 'сек', m: 'мин', h: 'ч', d: 'дн' },
   months: {

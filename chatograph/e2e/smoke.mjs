@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { demoChat } from '../src/core/demo.js';
 import { analyze, defaultRange } from '../src/core/analyze.js';
 import { readZip } from '../src/core/zip.js';
-import { toTelegramJson, toWhatsAppTxt, deflatedZip } from '../tools/fixtures.mjs';
+import { toTelegramJson, toWhatsAppTxt, toTelegramHtmlPages, deflatedZip } from '../tools/fixtures.mjs';
 import { serve } from '../tools/serve.mjs';
 
 const require = createRequire(import.meta.url);
@@ -249,6 +249,36 @@ console.log('uploads (http://, 390 px wide)');
     assert.equal((await page.locator('.kpi-hero b').innerText()).replace(/\s/g, ' '), ruNum(statsRu.totals.messages).replace(/\s/g, ' '));
   });
 
+  await step('Telegram HTML export, three pages picked at once in the wrong order', async () => {
+    await page.locator('.logo').first().click();
+    const pages = toTelegramHtmlPages({ ...demoRu, messages: demoRu.messages.slice(0, 2600) });
+    assert.equal(pages.length, 3);
+    await page.locator('#chat-file').setInputFiles(pages.reverse().map((p) => ({ name: p.name, mimeType: 'text/html', buffer: Buffer.from(p.text) })));
+    await page.waitForSelector('.kpi-hero b');
+    assert.equal(await page.locator('.bar-title h1').innerText(), 'Шашлыки и дедлайны');
+    assert.equal((await page.locator('.kpi-hero b').innerText()).replace(/\s/g, ' '), ruNum(2600).replace(/\s/g, ' '));
+  });
+
+  await step('Instagram thread split across two JSON files, with Meta\'s broken encoding', async () => {
+    await page.locator('.logo').first().click();
+    const moji = (str) => Array.from(new TextEncoder().encode(str), (b) => String.fromCharCode(b)).join('');
+    const part = (from, n) => JSON.stringify({
+      participants: [{ name: moji('Катя') }, { name: 'Max' }],
+      title: moji('Катя'),
+      thread_path: 'inbox/katya_1',
+      messages: Array.from({ length: n }, (_, i) => ({ sender_name: i % 3 ? moji('Катя') : 'Max', timestamp_ms: 1767268800000 + (from + i) * 600000, content: moji('привет, это сообщение номер ' + (from + i) + ' 😂') })),
+    });
+    await page.locator('#chat-file').setInputFiles([
+      { name: 'message_1.json', mimeType: 'application/json', buffer: Buffer.from(part(0, 300)) },
+      { name: 'message_2.json', mimeType: 'application/json', buffer: Buffer.from(part(300, 200)) },
+    ]);
+    await page.waitForSelector('.kpi-hero b');
+    assert.equal(await page.locator('.bar-title h1').innerText(), 'Катя');
+    assert.match(await page.locator('.bar-title span').innerText(), /^Instagram/);
+    assert.equal(await page.locator('.kpi-hero b').innerText(), '500');
+    assert.equal(await page.locator('.rank-row').first().locator('.rank-name span').innerText(), 'Катя');
+  });
+
   await step('a full account export asks which chat to open', async () => {
     await page.locator('.logo').first().click();
     await upload(page, files.full);
@@ -276,6 +306,37 @@ console.log('uploads (http://, 390 px wide)');
     }, data);
     await page.waitForSelector('.kpi-hero b');
     assert.equal(await page.locator('.bar-title h1').innerText(), 'Дача');
+  });
+
+  await step('dropping the whole export folder finds result.json inside', async () => {
+    await page.locator('.logo').first().click();
+    await page.waitForSelector('#chat-file', { state: 'attached' });
+    await page.evaluate((json) => {
+      const fileEntry = (f) => ({ isFile: true, isDirectory: false, name: f.name, file: (ok) => ok(f) });
+      const dir = (name, children) => ({
+        isFile: false,
+        isDirectory: true,
+        name,
+        createReader: () => {
+          let done = false;
+          return { readEntries: (ok) => { ok(done ? [] : children); done = true; } };
+        },
+      });
+      const tree = dir('ChatExport_2026-11-29', [
+        dir('photos', [fileEntry(new File(['not a chat'], 'caption.txt'))]),
+        fileEntry(new File(['x'], 'photo_1.jpg')),
+        fileEntry(new File([json], 'result.json')),
+      ]);
+      const dt = { types: ['Files'], files: [new File([], 'ChatExport_2026-11-29')], items: [{ kind: 'file', webkitGetAsEntry: () => tree }] };
+      for (const type of ['dragenter', 'dragover', 'drop']) {
+        const ev = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(ev, 'dataTransfer', { value: dt });
+        window.dispatchEvent(ev);
+      }
+    }, await readFile(files.telegram, 'utf8'));
+    await page.waitForSelector('.kpi-hero b');
+    assert.equal(await page.locator('.bar-title h1').innerText(), 'Шашлыки и дедлайны');
+    assert.equal(await page.locator('.alert').count(), 0);
   });
 
   await step('language switch', async () => {

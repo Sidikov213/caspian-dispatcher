@@ -575,12 +575,14 @@ export function buildSlides(S, env) {
       });
       reveal(c, prog(t, 1.2, 0.6, ease.back), () => {
         const ink = '#14142B';
-        box(c, X0, 1320, CW, 400, 52, pal.a1);
-        burst(c, X1 - 90, 1330, 92, 70, 12, pal.a2, t >= FINAL ? 0.2 : t * 0.25);
+        // Without an address to print, the card is shorter and sits lower.
+        const top = site ? 1320 : 1400;
+        box(c, X0, top, CW, 1720 - top, 52, pal.a1);
+        burst(c, X1 - 90, top + 10, 92, 70, 12, pal.a2, t >= FINAL ? 0.2 : t * 0.25);
         setFont(c, 'display', 800, 50);
         const lines = wrap(c, T('story.outro.cta'), CW - 220, 3);
-        lines.forEach((l, i) => label(c, l, X0 + 48, 1412 + i * 62, ink));
-        const y = 1412 + lines.length * 62 + 22;
+        lines.forEach((l, i) => label(c, l, X0 + 48, top + 92 + i * 62, ink));
+        const y = top + 92 + lines.length * 62 + 22;
         if (site) {
           fit(c, site, 'display', 700, 40, CW - 96);
           label(c, site, X0 + 48, y, '#2B2BE8');
